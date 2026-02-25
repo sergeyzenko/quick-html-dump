@@ -318,7 +318,10 @@
         type: 'case_submission',
         subject: subject,
         description: description,
-        priority: priority
+        priority: priority,
+        // Include group context from URL params (for deep link flow)
+        chat_id: chatId,
+        chat_title: chatTitle
       };
 
       // Disable button to prevent double submission
