@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Create Case</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --black: #000000;
+      --white: #FFFFFF;
+      --bullish-green: #18E589;
+      --bullish-blue: #2870F0;
+      --error-red: #e74c3c;
+      --border-color: #ddd;
+      --bg-light: #f8f9fa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: var(--white);
+      min-height: 100vh;
+      padding-bottom: 80px;
+    }
+
+    .header {
+      background: var(--black);
+      color: var(--white);
+      padding: 16px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .form-container {
+      padding: 16px;
+    }
+
+    .field {
+      margin-bottom: 20px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 500;
+      font-size: 15px;
+      color: var(--black);
+    }
+
+    .field label .required {
+      color: var(--error-red);
+      margin-left: 2px;
+    }
+
+    .field input,
+    .field textarea {
+      width: 100%;
+      padding: 14px 12px;
+      border: 1.5px solid var(--border-color);
+      border-radius: 10px;
+      font-size: 16px;
+      font-family: inherit;
+      background: var(--white);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .field input:focus,
+    .field textarea:focus {
+      outline: none;
+      border-color: var(--bullish-blue);
+      box-shadow: 0 0 0 3px rgba(40, 112, 240, 0.1);
+    }
+
+    .field input::placeholder,
+    .field textarea::placeholder {
+      color: #999;
+    }
+
+    .field textarea {
+      min-height: 120px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .priority-label {
+      margin-bottom: 12px;
+    }
+
+    .priority-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .priority-option {
+      flex: 1;
+      min-width: 80px;
+    }
+
+    .priority-option input[type="radio"] {
+      display: none;
+    }
+
+    .priority-option label {
+      display: block;
+      padding: 12px 16px;
+      border: 1.5px solid var(--border-color);
+      border-radius: 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-weight: 500;
+      background: var(--bg-light);
+    }
+
+    .priority-option input[type="radio"]:checked + label {
+      border-color: var(--bullish-green);
+      background: rgba(24, 229, 137, 0.1);
+      color: var(--black);
+    }
+
+    .priority-option label:hover {
+      border-color: var(--bullish-blue);
+    }
+
+    .char-count {
+      font-size: 12px;
+      color: #666;
+      text-align: right;
+      margin-top: 4px;
+    }
+
+    .char-count.warning {
+      color: #f39c12;
+    }
+
+    .char-count.error {
+      color: var(--error-red);
+    }
+
+    .context-info {
+      background: var(--bg-light);
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      color: #666;
+    }
+
+    .context-info strong {
+      color: var(--black);
+    }
+
+    .error-message {
+      background: rgba(231, 76, 60, 0.1);
+      color: var(--error-red);
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      display: none;
+    }
+
+    .error-message.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">CREATE CASE</div>
+
+  <div class="form-container">
+    <div class="context-info" id="contextInfo" style="display: none;">
+      <strong>Group:</strong> <span id="chatTitle"></span>
+    </div>
+
+    <div class="error-message" id="errorMessage"></div>
+
+    <div class="field">
+      <label>Subject <span class="required">*</span></label>
+      <input
+        type="text"
+        id="subject"
+        placeholder="Enter case subject..."
+        maxlength="255"
+        autocomplete="off"
+      >
+      <div class="char-count" id="subjectCount">0 / 255</div>
+    </div>
+
+    <div class="field">
+      <label>Description</label>
+      <textarea
+        id="description"
+        placeholder="Enter details (optional)..."
+        maxlength="32000"
+      ></textarea>
+    </div>
+
+    <div class="field">
+      <label class="priority-label">Priority</label>
+      <div class="priority-group">
+        <div class="priority-option">
+          <input type="radio" name="priority" id="priority-low" value="low">
+          <label for="priority-low">Low</label>
+        </div>
+        <div class="priority-option">
+          <input type="radio" name="priority" id="priority-medium" value="medium" checked>
+          <label for="priority-medium">Medium</label>
+        </div>
+        <div class="priority-option">
+          <input type="radio" name="priority" id="priority-high" value="high">
+          <label for="priority-high">High</label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Initialize Telegram WebApp
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    // Apply theme colors from Telegram
+    if (tg.themeParams.bg_color) {
+      document.body.style.background = tg.themeParams.bg_color;
+    }
+
+    // DOM Elements
+    const subjectInput = document.getElementById('subject');
+    const descInput = document.getElementById('description');
+    const subjectCount = document.getElementById('subjectCount');
+    const contextInfo = document.getElementById('contextInfo');
+    const chatTitleSpan = document.getElementById('chatTitle');
+    const errorMessage = document.getElementById('errorMessage');
+
+    // Parse URL params for context
+    const params = new URLSearchParams(window.location.search);
+    const chatId = params.get('chat_id');
+    const chatTitle = params.get('chat_title');
+
+    // Show context info if available
+    if (chatTitle) {
+      chatTitleSpan.textContent = decodeURIComponent(chatTitle);
+      contextInfo.style.display = 'block';
+    }
+
+    // Configure MainButton
+    tg.MainButton.setText('SUBMIT CASE');
+    tg.MainButton.color = '#18E589';
+    tg.MainButton.textColor = '#FFFFFF';
+    tg.MainButton.hide();
+
+    // Character counter
+    function updateCharCount() {
+      const length = subjectInput.value.length;
+      subjectCount.textContent = `${length} / 255`;
+      subjectCount.className = 'char-count';
+
+      if (length >= 240) {
+        subjectCount.classList.add('error');
+      } else if (length >= 200) {
+        subjectCount.classList.add('warning');
+      }
+    }
+
+    // Validate and update button visibility
+    function validateForm() {
+      const subject = subjectInput.value.trim();
+      const isValid = subject.length > 0 && subject.length <= 255;
+
+      if (isValid) {
+        tg.MainButton.show();
+        errorMessage.classList.remove('visible');
+      } else {
+        tg.MainButton.hide();
+      }
+
+      return isValid;
+    }
+
+    // Show error
+    function showError(message) {
+      errorMessage.textContent = message;
+      errorMessage.classList.add('visible');
+    }
+
+    // Event listeners
+    subjectInput.addEventListener('input', () => {
+      updateCharCount();
+      validateForm();
+    });
+
+    // Initial state
+    updateCharCount();
+    validateForm();
+
+    // Submit handler
+    tg.MainButton.onClick(() => {
+      if (!validateForm()) {
+        showError('Please enter a valid subject.');
+        return;
+      }
+
+      const subject = subjectInput.value.trim();
+      const description = descInput.value.trim();
+      const priority = document.querySelector('input[name="priority"]:checked')?.value || 'medium';
+
+      const data = {
+        type: 'case_submission',
+        subject: subject,
+        description: description,
+        priority: priority
+      };
+
+      // Disable button to prevent double submission
+      tg.MainButton.disable();
+      tg.MainButton.setText('SUBMITTING...');
+
+      // Send data to bot
+      tg.sendData(JSON.stringify(data));
+    });
+
+    // Handle back button
+    tg.BackButton.onClick(() => {
+      tg.close();
+    });
+
+    // Focus on subject input on load
+    setTimeout(() => {
+      subjectInput.focus();
+    }, 300);
+  </script>
+</body>
+</html>

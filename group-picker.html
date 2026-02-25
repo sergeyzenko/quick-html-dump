@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Select Group</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --black: #000000;
+      --white: #FFFFFF;
+      --bullish-green: #18E589;
+      --bullish-blue: #2870F0;
+      --border-color: #ddd;
+      --bg-light: #f8f9fa;
+      --text-muted: #666;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: var(--white);
+      min-height: 100vh;
+      padding-bottom: 80px;
+    }
+
+    .header {
+      background: var(--black);
+      color: var(--white);
+      padding: 16px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .search-container {
+      padding: 12px 16px;
+      position: sticky;
+      top: 56px;
+      background: var(--white);
+      border-bottom: 1px solid #eee;
+      z-index: 99;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 12px 12px 12px 44px;
+      border: 1.5px solid var(--border-color);
+      border-radius: 10px;
+      font-size: 16px;
+      font-family: inherit;
+      background-color: var(--bg-light);
+      background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="%23999" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>');
+      background-repeat: no-repeat;
+      background-position: 14px center;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--bullish-blue);
+      box-shadow: 0 0 0 3px rgba(40, 112, 240, 0.1);
+      background-color: var(--white);
+    }
+
+    .search-input::placeholder {
+      color: #999;
+    }
+
+    .message-count {
+      color: var(--text-muted);
+      font-size: 14px;
+      padding: 12px 16px;
+      text-align: center;
+      background: var(--bg-light);
+      border-bottom: 1px solid #eee;
+    }
+
+    .message-count strong {
+      color: var(--black);
+    }
+
+    .groups-list {
+      padding: 8px 16px;
+    }
+
+    .group-item {
+      padding: 16px;
+      margin-bottom: 8px;
+      background: var(--bg-light);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      border: 2px solid transparent;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .group-item:hover {
+      background: #f0f0f0;
+      transform: translateY(-1px);
+    }
+
+    .group-item:active {
+      transform: translateY(0);
+    }
+
+    .group-item.selected {
+      border-color: var(--bullish-green);
+      background: rgba(24, 229, 137, 0.1);
+    }
+
+    .group-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--bullish-blue), var(--bullish-green));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: var(--white);
+      font-weight: 600;
+      font-size: 18px;
+    }
+
+    .group-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .group-title {
+      font-weight: 500;
+      color: var(--black);
+      font-size: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .group-type {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .check-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+
+    .group-item.selected .check-icon {
+      background: var(--bullish-green);
+      border-color: var(--bullish-green);
+    }
+
+    .check-icon svg {
+      width: 14px;
+      height: 14px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .group-item.selected .check-icon svg {
+      opacity: 1;
+    }
+
+    .no-results {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--text-muted);
+    }
+
+    .no-results-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--text-muted);
+    }
+
+    .error-state {
+      text-align: center;
+      padding: 48px 16px;
+      color: #e74c3c;
+    }
+
+    .groups-count {
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 8px 16px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">SELECT SOURCE GROUP</div>
+
+  <div class="search-container">
+    <input
+      type="text"
+      class="search-input"
+      id="search"
+      placeholder="Search groups..."
+      autocomplete="off"
+    >
+  </div>
+
+  <div class="message-count" id="messageCount"></div>
+
+  <div class="groups-count" id="groupsCount"></div>
+
+  <div class="groups-list" id="groupsList">
+    <div class="loading">Loading groups...</div>
+  </div>
+
+  <script>
+    // Initialize Telegram WebApp
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    // Apply theme colors from Telegram
+    if (tg.themeParams.bg_color) {
+      document.body.style.background = tg.themeParams.bg_color;
+    }
+
+    // State
+    let groups = [];
+    let messageCount = 0;
+    let selectedGroup = null;
+
+    // DOM Elements
+    const searchInput = document.getElementById('search');
+    const messageCountEl = document.getElementById('messageCount');
+    const groupsCountEl = document.getElementById('groupsCount');
+    const groupsListEl = document.getElementById('groupsList');
+
+    // Parse data from URL
+    const params = new URLSearchParams(window.location.search);
+    const encodedData = params.get('data');
+
+    if (encodedData) {
+      try {
+        // Handle both standard and URL-safe base64
+        const normalizedData = encodedData.replace(/-/g, '+').replace(/_/g, '/');
+        const decoded = atob(normalizedData);
+        const data = JSON.parse(decoded);
+        groups = data.groups || [];
+        messageCount = data.message_count || 0;
+      } catch (e) {
+        console.error('Failed to parse data:', e);
+        groupsListEl.innerHTML = '<div class="error-state">Failed to load groups data</div>';
+      }
+    } else {
+      groupsListEl.innerHTML = '<div class="error-state">No groups data provided</div>';
+    }
+
+    // Display message count
+    messageCountEl.innerHTML = `<strong>${messageCount}</strong> message(s) collected`;
+
+    // Configure MainButton
+    tg.MainButton.setText('CONFIRM SELECTION');
+    tg.MainButton.color = '#18E589';
+    tg.MainButton.textColor = '#FFFFFF';
+    tg.MainButton.hide();
+
+    // Get initials for group icon
+    function getInitials(title) {
+      const words = title.split(/\s+/).filter(w => w.length > 0);
+      if (words.length === 0) return '?';
+      if (words.length === 1) return words[0].charAt(0).toUpperCase();
+      return (words[0].charAt(0) + words[1].charAt(0)).toUpperCase();
+    }
+
+    // Escape HTML
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    // Render groups
+    function renderGroups(filter = '') {
+      const lowerFilter = filter.toLowerCase().trim();
+
+      const filtered = lowerFilter
+        ? groups.filter(g => g.title.toLowerCase().includes(lowerFilter))
+        : groups;
+
+      // Update count
+      groupsCountEl.textContent = filter
+        ? `${filtered.length} of ${groups.length} groups`
+        : `${groups.length} groups`;
+
+      if (filtered.length === 0) {
+        groupsListEl.innerHTML = `
+          <div class="no-results">
+            <div class="no-results-icon">
+              ${filter ? 'No matching groups' : 'No groups available'}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      groupsListEl.innerHTML = filtered.map(g => {
+        const isSelected = selectedGroup?.id === g.id;
+        const initials = getInitials(g.title);
+
+        return `
+          <div class="group-item ${isSelected ? 'selected' : ''}"
+               data-id="${g.id}"
+               data-title="${encodeURIComponent(g.title)}">
+            <div class="group-icon">${initials}</div>
+            <div class="group-info">
+              <div class="group-title">${escapeHtml(g.title)}</div>
+            </div>
+            <div class="check-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Add click handlers
+      groupsListEl.querySelectorAll('.group-item').forEach(el => {
+        el.addEventListener('click', () => selectGroup(el));
+      });
+    }
+
+    // Select group
+    function selectGroup(el) {
+      // Deselect previous
+      groupsListEl.querySelectorAll('.group-item').forEach(item => {
+        item.classList.remove('selected');
+      });
+
+      // Select new
+      el.classList.add('selected');
+      selectedGroup = {
+        id: parseInt(el.dataset.id, 10),
+        title: decodeURIComponent(el.dataset.title)
+      };
+
+      // Show MainButton
+      tg.MainButton.show();
+
+      // Haptic feedback
+      if (tg.HapticFeedback) {
+        tg.HapticFeedback.selectionChanged();
+      }
+    }
+
+    // Submit handler
+    tg.MainButton.onClick(() => {
+      if (!selectedGroup) {
+        if (tg.HapticFeedback) {
+          tg.HapticFeedback.notificationOccurred('error');
+        }
+        return;
+      }
+
+      const data = {
+        type: 'group_selection',
+        group_id: selectedGroup.id,
+        group_title: selectedGroup.title
+      };
+
+      // Disable button to prevent double submission
+      tg.MainButton.disable();
+      tg.MainButton.setText('SUBMITTING...');
+
+      // Haptic feedback
+      if (tg.HapticFeedback) {
+        tg.HapticFeedback.notificationOccurred('success');
+      }
+
+      // Send data to bot
+      tg.sendData(JSON.stringify(data));
+    });
+
+    // Search handler with debounce
+    let searchTimeout;
+    searchInput.addEventListener('input', (e) => {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => {
+        renderGroups(e.target.value);
+      }, 150);
+    });
+
+    // Handle back button
+    tg.BackButton.onClick(() => {
+      tg.close();
+    });
+
+    // Initial render
+    renderGroups();
+  </script>
+</body>
+</html>
